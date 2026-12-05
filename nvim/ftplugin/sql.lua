@@ -55,11 +55,17 @@ vim.api.nvim_create_autocmd('CursorMoved', {
   callback = highlight,
 })
 
+-- squeal runs SQL itself: none of the dadbod setup below in there.
+-- if  then return end
+---@diagnostics
+if _G.squeal then return end
+
 local first_line = vim.api.nvim_buf_get_lines(0, 0, 1, false)[1] or ''
 -- extract URL: -- DB url  or  /* DB url */
 local db_uri = first_line:match('^%-%-%s*DB%s+(%S+)')
-    or first_line:match('^/%*%s*DB%s+(%S+)')
-    or vim.g.local_db_uri
+  or first_line:match('^/%*%s*DB%s+(%S+)')
+  or vim.g.local_db_uri
+
 if not db_uri then
   print('no db uri found')
 else

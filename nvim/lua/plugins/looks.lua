@@ -24,11 +24,9 @@ return {
       vim.cmd.colorscheme('gruvbox')
     end,
   },
-  {
-    'catppuccin/nvim',
-    name = 'catppuccin',
-    priority = 1000,
-  },
+  { 'catppuccin/nvim', name = 'catppuccin', priority = 999 },
+  { 'folke/tokyonight.nvim', priority = 999, opts = {} },
+
   -- Fix until OSC 11 is in nvim/tmux/ghostty
   -- {
   --   'f-person/auto-dark-mode.nvim',
