@@ -53,7 +53,13 @@ return {
     opts = {
       render = 'virtual',
       enable_tailwind = true,
-      exclude_filetypes = { 'lazy' },
+      exclude_filetypes = { 'lazy', 'bigfile' },
+      -- it rescans whole visible lines on every redraw: a minified blob
+      -- (avg line > 1000 bytes) stalls nvim for seconds
+      exclude_buffer = function(buf)
+        local n = vim.api.nvim_buf_line_count(buf)
+        return vim.api.nvim_buf_get_offset(buf, n) / n > 1000
+      end,
     },
   },
   -- nice indicators for fF/tT

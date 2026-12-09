@@ -2,7 +2,8 @@ source "$DOTFILES/shell/essentials.zsh"
 
 # ~~ env ~~
 function envup {
-  do_paths=false
+  local do_paths=false file v pattern clean filepath
+  local -a env_vars path_vars sp
   if [ "$1" = "paths" ]; then
     do_paths=true; shift
   fi
@@ -17,7 +18,7 @@ function envup {
   fi
 
   # make lines conform
-  IFS=$'\n'
+  local IFS=$'\n'
   # clean file
   env_vars=($(sed '/^#.*/d; /^[[:space:]]*$/d; s/^export //' $file))
   for v in $env_vars; do
@@ -25,7 +26,7 @@ function envup {
   done
 
   # expand vars with *_PATH and base64 encode
-  if [ do_paths ]; then
+  if $do_paths; then
     # filter vars with *_PATH
     pattern="*_PATH*"
     path_vars=(${(M)env_vars:#$~pattern})
