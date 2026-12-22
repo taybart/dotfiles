@@ -201,6 +201,31 @@ function compose-up() {
   docker compose logs --no-log-prefix -f 
 }
 
+# serve [path] [rest flags]
+#   serve               the .rest file in this folder
+#   serve ./api.rest    that file (address comes from its server block)
+#   serve ./site        static files, on a random port unless -a is passed
+function serve() {
+  local target host=localhost
+  if [[ -n $1 && $1 != -* ]]; then
+    target=$1; shift
+    [[ -e $target ]] || { print -u2 "serve: $target does not exist"; return 1 }
+  fi
+
+  # rest rejects --addr for files, so only directories get a port
+  if [[ ! -d $target ]]; then
+    rest -s -f "${target:-.}" "$@"
+    return
+  fi
+
+  if [[ -z ${(M)@:#(-a|--addr)(|=*)} ]]; then
+    # other tailnet devices can't reach localhost
+    (( ${@[(I)--tailscale]} )) && host=
+    set -- -a "$host:0" "$@" # the os picks a free port
+  fi
+  rest -s -d "$target" "$@"
+}
+
 # ~~ encryption ~~
 # Set to your 1Password SSH key item (vault/item), real items set in local env
 : ${AGE_OP_ITEM:="op://Private/taybart"}
@@ -246,6 +271,30 @@ decrypt() {
   fi
 }
 
+
+###################################################################################
+###########################    DEPRECATED   #######################################
+###################################################################################
+
+# certificates
+function osverifycrtkey {
+  local crtmod
+  local keymod
+  # $1 crt
+  crtmod=$(openssl x509 -noout -modulus -in $1)
+  # $2 key
+  # keymod=$(openssl rsa -noout -modulus -in $2)
+  keymod=$(openssl x509 -noout -modulus -in $2)
+
+  if [[ "$crtmod" == "$keymod" ]]; then
+    echo "success"
+  else
+    echo "no match"
+  fi
+}
+function osverifyca {
+  openssl verify -CAfile $1 $2
+}
 # ~~ notes ~~
 function notes() {
   mkdir -p ~/.notes && touch ~/.notes/new
@@ -257,12 +306,6 @@ function notes() {
     nvim ~/.notes/$note
   fi
 }
-
-
-###################################################################################
-###########################    DEPRECATED   #######################################
-###################################################################################
-
 # bring up configs
 function config {
   read "t?[sh/vi] "
