@@ -1,15 +1,33 @@
 #!/usr/bin/env zsh
 #
 # git longest              10 longest text files in the repo
-# git longest -e 'api/'    extra args are more `rg -v` patterns to exclude
+# git longest 1            the next 10 (2 for the 10 after that, ...)
+# git longest -e '\.md$'   extra args are more `rg -v` patterns to exclude
+# git longest 1 -e '\.md$' -e 'api/'
 #
 # Binary files (png, wasm, compiled bins, ...) are skipped using git's own
 # binary detection, so no extension list is needed.
+PER_PAGE=10
+
+PAGE=0
+EXCLUDE=()
+PREV=''
+for arg in "$@"; do
+  # (a number after -e is a pattern)
+  if [[ $arg == <-> && $PREV != -e ]]; then
+    PAGE=$arg
+  else
+    EXCLUDE+=("$arg")
+  fi
+  PREV=$arg
+done
 
 # `git grep -I` drops binary files; -z keeps paths with spaces intact
 git grep -I -z --name-only -e '' \
   | xargs -0 wc -l \
   | rg -v ' total$' \
-  | rg -v -e '\.lock' -e '-lock\.' "${@}" \
-  | sort -n \
-  | tail -n 10
+  | rg -v -e '\.lock' -e '-lock\.' "${EXCLUDE[@]}" \
+  | sort -rn \
+  | tail -n +$((PAGE * PER_PAGE + 1)) \
+  | head -n $PER_PAGE \
+  | sort -n
