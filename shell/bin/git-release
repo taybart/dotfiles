@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# git release <tag> <notes | file> [gh release create flags...]
+#
+# makes a github release for a pushed tag, titled w/ the tag. The notes are a
+# string, a file, or - for stdin
+#   git release v1.2.0 "fixes a crash"
+#   git release v1.2.0 notes.md --draft
+set -euo pipefail
+
+if [ $# -lt 2 ] || [ -z "$1" ] || [ -z "$2" ]; then
+  echo 'usage: git release <tag> <notes | file> [gh release create flags...]' >&2
+  exit 1
+fi
+tag=$1 notes=$2
+shift 2
+
+if [ "$notes" = - ] || [ -f "$notes" ]; then
+  from=(--notes-file "$notes")
+elif [[ $notes =~ ^[^[:space:]]+\.(md|txt)$ ]]; then
+  # (a typo in a path shouldn't be published as the notes)
+  echo "no such file: $notes" >&2
+  exit 1
+else
+  from=(--notes "$notes")
+fi
+
+exec gh release create "$tag" --verify-tag --title "$tag" "${from[@]}" "$@"
